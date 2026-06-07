@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐸 신나는 개고리개골청 국악 놀이터 🥁</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --primary: #FF6B81;
+            --secondary: #4CD137;
+            --background: #FFF9E6;
+            --font-main: 'Jua', sans-serif;
+            --font-sub: 'Gaegu', sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFE5EC 100%);
+            min-height: 100vh;
+            color: #2F3640;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        /* 통일감 있는 헤더 및 타이틀 */
+        header {
+            padding: 20px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 45px;
+            color: var(--primary);
+            text-shadow: 3px 3px 0px #FFF, 5px 5px 10px rgba(0,0,0,0.1);
+            margin: 10px 0;
+        }
+
+        /* 네비게이션 탭 (게임과 퀴즈 전환) */
+        .nav-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            font-family: var(--font-main);
+            font-size: 20px;
+            padding: 10px 25px;
+            border: 3px solid #2F3640;
+            border-radius: 20px;
+            background: #FFF;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: #FFD166;
+            box-shadow: 0 5px 0 #2F3640;
+            transform: translateY(-3px);
+        }
+
+        /* 말랑말랑 애니메이션 버튼 */
+        .bubble-btn {
+            font-family: var(--font-main);
+            font-size: 28px;
+            padding: 15px 40px;
+            color: #FFF;
+            background-color: #FF9F43;
+            border: 4px solid #2F3640;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #C87F28, 0 10px 20px rgba(0,0,0,0.15);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .bubble-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 0 #C87F28, 0 12px 22px rgba(0,0,0,0.2);
+        }
+
+        .bubble-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #C87F28, 0 5px 10px rgba(0,0,0,0.1);
+        }
+
+        /* 메인 컨테이너 배치 (어린이 전통풍) */
+        .app-card {
+            background: #FFF;
+            border: 6px solid #FFD166;
+            border-radius: 35px;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 25px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+            position: relative;
+        }
+
+        /* 시스템 에러 알림창 */
+        .alert-banner {
+            background: #FFD2D2;
+            color: #D63031;
+            border: 2px solid #D63031;
+            border-radius: 15px;
+            padding: 10px;
+            margin: 10px auto;
+            max-width: 600px;
+            font-size: 16px;
+            display: none;
+        }
+
+        /* 게임 영역 배치 및 캔버스 오버레이 */
+        .game-layout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            border: 5px solid #2F3640;
+            border-radius: 25px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #webcam, #output_canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #output_canvas { z-index: 2; pointer-events: none; }
+
+        #gameArea {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            background: #F1F2F6;
+            border: 6px solid #FFD166;
+            border-radius: 25px;
+            overflow: hidden;
+        }
+
+        #judgeLine {
+            position: absolute;
+            bottom: 80px;
+            width: 100%;
+            height: 6px;
+            background: #FF4757;
+            box-shadow: 0 0 10px #FF4757;
+        }
+
+        .note {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            left: 100px;
+            border-radius: 50%;
+            line-height: 90px;
+            font-size: 45px;
+            color: #FFF;
+            border: 4px solid #2F3640;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+        .deong { background: #FF7675; }
+        .deok { background: #74B9FF; }
+        .kung { background: #55EFC4; }
+
+        #motionText {
+            font-size: 24px;
+            background: #FFEAA7;
+            padding: 8px 20px;
+            border: 3px solid #2F3640;
+            border-radius: 15px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        /* 퀴즈 영역 드래그 앤 드롭 스타일 */
+        .quiz-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .lyric-board {
+            font-family: var(--font-sub);
+            font-size: 32px;
+            line-height: 2.2;
+            background: #FFFDF0;
+            padding: 25px;
+            border-radius: 20px;
+            border: 3px dashed #FF9F43;
+            width: 100%;
+            text-align: left;
+        }
+
+        .drop-zone {
+            display: inline-block;
+            width: 140px;
+            height: 45px;
+            background: #DFE4EA;
+            border: 3px dashed #A4B0BE;
+            border-radius: 12px;
+            vertical-align: middle;
+            margin: 0 5px;
+            text-align: center;
+            line-height: 38px;
+            font-size: 22px;
+            font-family: var(--font-main);
+            transition: 0.2s;
+        }
+
+        .drop-zone.correct-drop {
+            background: #D4EDDA;
+            border-color: #28A745;
+            color: #155724;
+            font-weight: bold;
+        }
+
+        .card-deck {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .drag-card {
+            background: #FFF;
+            border: 3px solid #2F3640;
+            border-radius: 18px;
+            padding: 10px 20px;
+            font-size: 22px;
+            cursor: grab;
+            box-shadow: 0 4px 0 #2F3640;
+            user-select: none;
+            transition: 0.1s;
+        }
+
+        .drag-card:active { cursor: grabbing; transform: scale(0.95); }
+
+        .progress-container {
+            width: 100%;
+            background: #EEE;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--secondary);
+            transition: width 0.3s ease;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🐸 개고리개골청 전통 놀이터 🥁</h1>
+    <div class="nav-container">
+        <button class="tab-btn active" onclick="switchTab('play')">장단 치기 게임</button>
+        <button class="tab-btn" onclick="switchTab('quiz')">말놀이 동작 퀴즈</button>
+    </div>
+    <div id="errorBanner" class="alert-banner"></div>
+</header>
+
+<main class="app-card">
+    
+    <div id="playTab">
+        <div id="startScreen">
+            <h2 style="font-size:32px;">웹캠 앞에서 장구를 덩덕쿵!</h2>
+            <p style="font-size:20px; color:#555;">신나게 몸을 움직여 장단을 맞춰보아요.</p>
+            <br>
+            <button class="bubble-btn" onclick="initializeGameSession()">놀이 시작하기! ✨</button>
+        </div>
+
+        <div id="gameScreen" class="hidden">
+            <div class="game-layout">
+                <div>
+                    <div class="camera-container">
+                        <video id="webcam" autoplay playsinline muted></video>
+                        <canvas id="output_canvas"></canvas>
+                    </div>
+                    <div id="motionText">동작 분석 중... 🐸</div>
+                </div>
+                
+                <div>
+                    <div id="gameArea">
+                        <div id="judgeLine"></div>
+                    </div>
+                    <div id="feedback" style="font-size:32px; height:40px; color:var(--primary); font-weight:bold; margin-top:10px;"></div>
+                    <div id="score" style="font-size:28px; font-weight:bold; margin-top:5px;">점수 : 0</div>
+                </div>
+            </div>
+            <br>
+            <audio id="bgmAudio" loop style="max-width:400px; margin: 10px auto; display:block;">
+                <source src="gegori.mp3" type="audio/mpeg">
+                <source src="gegori(1).mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <div id="quizTab" class="hidden">
+        <div class="quiz-container">
+            <h2>빈칸에 들어갈 올바른 전래동요 신체 동작은 무엇일까요?</h2>
+            
+            <div class="progress-container">
+                <div id="quizProgress" class="progress-bar"></div>
+            </div>
+
+            <div class="lyric-board">
+                개고리 개골청 방죽 가에 왕개골 <br>
+                왕개골을 찾으려면 <span class="drop-zone" data-answer="양손 들기" id="q1"></span> 득득 걷고 <br>
+                미나리 방죽을 더듬어 <span class="drop-zone" data-answer="박수 치기" id="q2"></span> <br>
+                엄- 엄- 엄- <span class="drop-zone" data-answer="팔 흔들기" id="q3"></span> 오라디야
+            </div>
+
+            <div class="card-deck" id="cardDeck">
+                <div class="drag-card" draggable="true" id="c1">박수 치기</div>
+                <div class="drag-card" draggable="true" id="c2">손 돌리기</div>
+                <div class="drag-card" draggable="true" id="c3">손 뒤로 보내기</div>
+                <div class="drag-card" draggable="true" id="c4">팔 흔들기</div>
+                <div class="drag-card" draggable="true" id="c5">양손 들기</div>
+            </div>
+            
+            <div id="quizFeedback" style="font-size:28px; font-weight:bold; color:var(--secondary); min-height:35px;"></div>
+            <button class="bubble-btn" style="font-size:20px; padding:8px 25px;" onclick="resetQuiz()">다시 풀기 🔄</button>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    // Global Audio Context 및 가상 장구 신디사이저 정의 (음원 로딩 오류 완벽 격파)
+    let audioCtx = null;
+    function initAudioContext() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        // 백업 BGM 파일 로드 시도 및 자동재생 잠금 해제
+        const bgm = document.getElementById("bgmAudio");
+        if(bgm) {
+            bgm.play().then(() => { console.log("BGM 재생 성공"); }).catch(e => {
+                showError("안내: 로컬 mp3 파일이 연결되지 않아 내장 국악 비프음 모드로 대체 연동되었습니다.");
+            });
+        }
+    }
+
+    function playSynthesizedSound(type) {
+        if (!audioCtx) return;
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "덩") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+        } else if (type === "덕") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(280, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        } else if (type === "쿵") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        } else if (type === "success") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // 도
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // 미
+            osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // 솔
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        }
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    // 네비게이션 탭 스위칭 기능
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        if(tab === 'play') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('playTab').classList.remove('hidden');
+            document.getElementById('quizTab').classList.add('hidden');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('playTab').classList.add('hidden');
+            document.getElementById('quizTab').classList.remove('hidden');
+        }
+    }
+
+    function showError(msg) {
+        const banner = document.getElementById("errorBanner");
+        banner.innerHTML = msg;
+        banner.style.display = "block";
+    }
+
+    // ==========================================
+    // [파트 1] 미디어파이프 및 손 인식 리듬 게임 엔진
+    // ==========================================
+    const videoElement = document.getElementById('webcam');
+    const canvasElement = document.getElementById('output_canvas');
+    const canvasCtx = canvasElement.getContext('2d');
+
+    const rhythmPattern = ["덩", "덕", "쿵", "덩", "덕", "쿵", "덩", "덩", "쿵", "덕"];
+    let currentIndex = 0, currentRhythm = "", score = 0, gameStarted = false;
+    let activeNote = null, noteY = 0, fallInterval = null;
+
+    function initializeGameSession() {
+        initAudioContext();
+        document.getElementById("startScreen").classList.add("hidden");
+        document.getElementById("gameScreen").classList.remove("hidden");
+        
+        // 캔버스 크기 맞춤 매칭
+        canvasElement.width = videoElement.videoWidth || 400;
+        canvasElement.height = videoElement.videoHeight || 300;
+        
+        score = 0; currentIndex = 0; gameStarted = true;
+        document.getElementById("score").innerHTML = "점수 : 0";
+        startCamera();
+        nextRhythm();
+    }
+
+    function startCamera() {
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            minDetectionConfidence: 0.7,
+            minTrackingConfidence: 0.7
+        });
+        hands.onResults(onHandResults);
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 400,
+            height: 300
+        });
+        
+        camera.start().catch(err => {
+            showError("카메라 에러: 웹캠 권한 승인이 필요합니다. 브라우저 주소창 왼쪽의 자물쇠를 확인해주세요.");
+        });
+    }
+
+    // 손 관절 점 및 스켈레톤 연결선 시각화 처리
+    function onHandResults(results) {
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        
+        if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+            document.getElementById("motionText").innerHTML = "화면에 손을 보여주세요! ✊";
+            return;
+        }
+
+        // 1. 시각화 그리기
+        for (const landmarks of results.multiHandLandmarks) {
+            // 관절선 그리기 (파스텔 민트색 계열)
+            drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {color: '#55EFC4', lineWidth: 4});
+            // 관절 포인트 그리기 (코랄 핑크)
+            drawLandmarks(canvasCtx, landmarks, {color: '#FF7675', lineWidth: 1, radius: 5});
+
+            // 바운딩 박스(인식 박스) 계산 후 드로잉
+            let minX = 1, minY = 1, maxX = 0, maxY = 0;
+            landmarks.forEach(pt => {
+                if(pt.x < minX) minX = pt.x; if(pt.x > maxX) maxX = pt.x;
+                if(pt.y < minY) minY = pt.y; if(pt.y > maxY) maxY = pt.y;
+            });
+            canvasCtx.strokeStyle = "#FFD166";
+            canvasCtx.lineWidth = 3;
+            canvasCtx.strokeRect(minX*canvasElement.width - 10, minY*canvasElement.height - 10, (maxX-minX)*canvasElement.width + 20, (maxY-minY)*canvasElement.height + 20);
+        }
+
+        // 2. 주먹 유무 및 제스처 판정 로직
+        const handsDetected = results.multiHandLandmarks;
+        const handedness = results.multiHandedness;
+        let detectedAction = "";
+
+        if (handsDetected.length === 2) {
+            if (isFistFingers(handsDetected[0]) && isFistFingers(handsDetected[1])) {
+                detectedAction = "clap";
+                document.getElementById("motionText").innerHTML = "현재 동작 : 양손 주먹 ✊✊ (덩)";
+            }
+        } else if (handsDetected.length === 1) {
+            if (isFistFingers(handsDetected[0])) {
+                const label = handedness[0].label;
+                if (label === "Right") {
+                    detectedAction = "right";
+                    document.getElementById("motionText").innerHTML = "현재 동작 : 오른손 주먹 ✊ (덕)";
+                } else {
+                    detectedAction = "left";
+                    document.getElementById("motionText").innerHTML = "현재 동작 : 왼손 주먹 ✊ (쿵)";
+                }
+            }
+        }
+
+        if (detectedAction !== "") {
+            judgeUserAction(detectedAction);
+        }
+    }
+
+    function isFistFingers(hand) {
+        const tips = [8, 12, 16, 20];
+        let foldedCount = 0;
+        tips.forEach(id => {
+            if (hand[id].y > hand[id - 2].y) foldedCount++;
+        });
+        return foldedCount >= 3;
+    }
+
+    function nextRhythm() {
+        if (!gameStarted) return;
+        if (currentIndex >= rhythmPattern.length) {
+            document.getElementById("feedback").innerHTML = "🎉 놀이 완료! 대단해요!";
+            gameStarted = false;
+            return;
+        }
+        currentRhythm = rhythmPattern[currentIndex];
+        spawnNoteElement(currentRhythm);
+        currentIndex++;
+    }
+
+    function spawnNoteElement(type) {
+        const area = document.getElementById("gameArea");
+        const div = document.createElement("div");
+        div.classList.add("note");
+        if (type === "덩") div.classList.add("deong");
+        if (type === "덕") div.classList.add("deok");
+        if (type === "쿵") div.classList.add("kung");
+        div.innerHTML = type;
+        div.style.top = "-100px";
+        area.appendChild(div);
+
+        activeNote = div;
+        noteY = -100;
+
+        fallInterval = setInterval(() => {
+            if (!gameStarted) { clearInterval(fallInterval); return; }
+            noteY += 5;
+            div.style.top = noteY + "px";
+
+            if (noteY > 400) {
+                clearInterval(fallInterval);
+                div.remove();
+                document.getElementById("feedback").innerHTML = "정확하게 타격해보세요! 😮";
+                setTimeout(nextRhythm, 600);
+            }
+        }, 20);
+    }
+
+    function judgeUserAction(action) {
+        if (!gameStarted || !activeNote) return;
+        let isMatch = false;
+
+        if (currentRhythm === "덩" && action === "clap") isMatch = true;
+        if (currentRhythm === "덕" && action === "right") isMatch = true;
+        if (currentRhythm === "쿵" && action === "left") isMatch = true;
+
+        if (isMatch) {
+            const targetLineY = 320; // 판정선 정렬 좌표축
+            const diff = Math.abs(noteY - targetLineY);
+            let evaluation = "";
+
+            if (diff < 35) { evaluation = "참 잘했어요! ⭐"; score += 20; }
+            else if (diff < 85) { evaluation = "좋아요! 👍"; score += 10; }
+            else { evaluation = "조금 빨라요! 😮"; score += 5; }
+
+            playSynthesizedSound(currentRhythm);
+            document.getElementById("feedback").innerHTML = evaluation;
+            document.getElementById("score").innerHTML = "점수 : " + score;
+
+            clearInterval(fallInterval);
+            activeNote.remove();
+            activeNote = null;
+            setTimeout(nextRhythm, 800);
+        }
+    }
+
+
+    // ==========================================
+    // [파트 2] 드래그 앤 드롭 동작 퀴즈 시스템 엔지니어링
+    // ==========================================
+    let draggedText = "";
+    let correctAnswersCount = 0;
+    const totalQuizCount = 3;
+
+    function initDragAndDropQuiz() {
+        const cards = document.querySelectorAll('.drag-card');
+        const zones = document.querySelectorAll('.drop-zone');
+
+        cards.forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                draggedText = e.target.innerText.trim();
+            });
+        });
+
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', (e) => e.preventDefault());
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const targetAnswer = e.target.getAttribute('data-answer');
+                
+                if (draggedText === targetAnswer) {
+                    if(!e.target.classList.contains('correct-drop')) {
+                        e.target.innerText = draggedText;
+                        e.target.classList.add('correct-drop');
+                        playSynthesizedSound('success');
+                        correctAnswersCount++;
+                        updateProgressBar();
+                        checkQuizCompletion();
+                    }
+                } else {
+                    document.getElementById("quizFeedback").innerHTML = "❌ 틀렸어요! 다른 동작 카드를 넣어보세요.";
+                    document.getElementById("quizFeedback").style.color = "#FF4757";
+                    setTimeout(() => { document.getElementById("quizFeedback").innerHTML = ""; }, 1500);
+                }
+            });
+        });
+    }
+
+    function updateProgressBar() {
+        const pct = (correctAnswersCount / totalQuizCount) * 100;
+        document.getElementById("quizProgress").style.width = pct + "%";
+    }
+
+    function checkQuizCompletion() {
+        if(correctAnswersCount === totalQuizCount) {
+            document.getElementById("quizFeedback").innerHTML = "🎉 짝짝짝! 모든 국악 동작 수수께끼를 맞췄어요!";
+            document.getElementById("quizFeedback").style.color = "var(--secondary)";
+        } else {
+            document.getElementById("quizFeedback").innerHTML = "⭕ 정답입니다! 계속 맞춰보세요.";
+            document.getElementById("quizFeedback").style.color = "var(--secondary)";
+        }
+    }
+
+    function resetQuiz() {
+        correctAnswersCount = 0;
+        updateProgressBar();
+        document.getElementById("quizFeedback").innerHTML = "";
+        const zones = document.querySelectorAll('.drop-zone');
+        zones.forEach(zone => {
+            zone.innerText = "";
+            zone.classList.remove('correct-drop');
+        });
+    }
+
+    // 문서 시작 시 로딩 바인딩
+    window.onload = () => {
+        initDragAndDropQuiz();
+    };
+</script>
+
+</body>
+</html>
